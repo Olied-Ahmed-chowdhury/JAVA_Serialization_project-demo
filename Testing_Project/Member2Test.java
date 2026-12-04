@@ -235,4 +235,30 @@ public class Member2Test {
         assertEquals(1, model.getRowCount());
         assertEquals("karim-invalid", DataManager.getCust().get(0).getEmail());
     }
+
+    @Test
+    @DisplayName("TC-24: Register customer with non-numeric phone string stores value")
+    void tc24_registerCustomerUnvalidatedPhoneBehavior() throws Exception {
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField nameField = getPrivateField(form, "nameField");
+        JTextField phoneField = getPrivateField(form, "phoneField");
+        JTextField emailField = getPrivateField(form, "emailField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton registerBtn = findButtonByText(form.getContentPane(), "Register Guest");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("C03");
+            nameField.setText("Nadia");
+            phoneField.setText("abc12");
+            emailField.setText("nadia@mail.com");
+        });
+        assertNull(clickAndCaptureDialog(registerBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals("abc12", DataManager.getCust().get(0).getPhone());
+    }
 }
