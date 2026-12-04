@@ -190,4 +190,21 @@ public class Member1Test {
         trackFrame(customerForm);
         assertFalse(home.isDisplayable(), "HomeFrame should be disposed after navigation");
     }
+
+    @Test
+    @DisplayName("TC-04: Navigate from Dashboard to Reservation Management")
+    void tc04_dashboardNavigateToReservationManagement() throws Exception {
+        AtomicReference<HomeFrame> homeRef = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> homeRef.set(trackFrame(new HomeFrame())));
+        HomeFrame home = homeRef.get();
+
+        JButton resBtn = findButtonByText(home.getContentPane(), "Reservations");
+        assertNotNull(resBtn);
+
+        SwingUtilities.invokeAndWait(resBtn::doClick);
+        ReservationForm resForm = findVisibleFrameByClass(ReservationForm.class);
+        assertNotNull(resForm, "ReservationForm should open when Reservations is clicked");
+        trackFrame(resForm);
+        assertFalse(home.isDisplayable(), "HomeFrame should be disposed after navigation");
+    }
 }
