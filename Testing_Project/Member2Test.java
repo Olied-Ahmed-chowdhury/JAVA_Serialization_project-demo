@@ -261,4 +261,29 @@ public class Member2Test {
         assertEquals(1, model.getRowCount());
         assertEquals("abc12", DataManager.getCust().get(0).getPhone());
     }
+
+    @Test
+    @DisplayName("TC-25: Registering duplicate Customer ID appends second entry in current implementation")
+    void tc25_registerDuplicateCustomerIdBehavior() throws Exception {
+        ArrayList<Customer> seed = new ArrayList<>();
+        seed.add(new Customer("C01", "Rahim Uddin", "01711000000", "rahim@mail.com"));
+        DataManager.save(seed, "cust.dat");
+
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField nameField = getPrivateField(form, "nameField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton registerBtn = findButtonByText(form.getContentPane(), "Register Guest");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("C01");
+            nameField.setText("Duplicate User");
+        });
+        assertNull(clickAndCaptureDialog(registerBtn));
+
+        assertEquals(2, model.getRowCount());
+    }
 }
