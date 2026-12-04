@@ -193,4 +193,20 @@ public class Member2Test {
         assertEquals("Rahim Uddin", model.getValueAt(0, 1));
         assertEquals(1, DataManager.getCust().size());
     }
+
+    @Test
+    @DisplayName("TC-22: Register customer with empty fields persists empty record without crash")
+    void tc22_registerCustomerEmptyFieldsBehavior() throws Exception {
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton registerBtn = findButtonByText(form.getContentPane(), "Register Guest");
+
+        assertNull(clickAndCaptureDialog(registerBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals("", DataManager.getCust().get(0).getCustomerId());
+    }
 }
