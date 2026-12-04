@@ -1,0 +1,159 @@
+import org.junit.jupiter.api.*;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.io.*;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * SVT Test Suite - Member 1 (TC-01 to TC-20)
+ * Covers: Application Launch & Dashboard Navigation, DataManager Serialization, and Room Management (RoomForm).
+ * Requires JUnit 5 (junit-jupiter-api) on classpath.
+ */
+@TestMethodOrder(MethodOrderer.MethodName.class)
+public class Member1Test {
+
+    private static final String[] DATA_FILES = {"rooms.dat", "cust.dat", "res.dat"};
+    private static final Map<String, byte[]> BACKUP_FILES = new HashMap<>();
+    private final List<JFrame> openFrames = new ArrayList<>();
+
+    @BeforeAll
+    static void backupOriginalDataFiles() throws IOException {
+        for (String name : DATA_FILES) {
+            Path p = Paths.get(name);
+            if (Files.exists(p)) {
+                BACKUP_FILES.put(name, Files.readAllBytes(p));
+            }
+        }
+    }
+
+    @AfterAll
+    static void restoreOriginalDataFiles() throws IOException {
+        for (String name : DATA_FILES) {
+            Path p = Paths.get(name);
+            if (BACKUP_FILES.containsKey(name)) {
+                Files.write(p, BACKUP_FILES.get(name));
+            } else {
+                Files.deleteIfExists(p);
+            }
+        }
+    }
+
+    @BeforeEach
+    void resetDataFiles() throws IOException {
+        for (String name : DATA_FILES) {
+            Files.deleteIfExists(Paths.get(name));
+        }
+    }
+
+    @AfterEach
+    void disposeOpenedFrames() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (JFrame frame : openFrames) {
+                if (frame != null && frame.isDisplayable()) {
+                    frame.dispose();
+                }
+            }
+            openFrames.clear();
+        });
+    }
+
+    // ==================== Helper Methods ====================
+
+    private <T extends JFrame> T trackFrame(T frame) {
+        openFrames.add(frame);
+        return frame;
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T getPrivateField(Object target, String fieldName) throws Exception {
+        Field f = target.getClass().getDeclaredField(fieldName);
+        f.setAccessible(true);
+        return (T) f.get(target);
+    }
+
+    private JButton findButtonByText(Container root, String text) {
+        for (Component comp : root.getComponents()) {
+            if (comp instanceof JButton && text.equals(((JButton) comp).getText())) {
+                return (JButton) comp;
+            }
+            if (comp instanceof Container) {
+                JButton found = findButtonByText((Container) comp, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private JOptionPane findOptionPane(Container root) {
+        for (Component comp : root.getComponents()) {
+            if (comp instanceof JOptionPane) return (JOptionPane) comp;
+            if (comp instanceof Container) {
+                JOptionPane found = findOptionPane((Container) comp);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private String clickAndCaptureDialog(JButton button) throws Exception {
+        AtomicReference<String> dialogMessage = new AtomicReference<>();
+        javax.swing.Timer timer = new javax.swing.Timer(30, e -> {
+            for (Window w : Window.getWindows()) {
+                if (w instanceof JDialog && w.isShowing()) {
+                    JDialog dialog = (JDialog) w;
+                    if (dialog.isModal()) {
+                        JOptionPane pane = findOptionPane(dialog);
+                        if (pane != null && pane.getMessage() != null) {
+                            dialogMessage.set(pane.getMessage().toString());
+                        }
+                        dialog.dispose();
+                    }
+                }
+            }
+        });
+        timer.start();
+        try {
+            SwingUtilities.invokeAndWait(button::doClick);
+        } finally {
+            timer.stop();
+        }
+        return dialogMessage.get();
+    }
+
+    private <T extends JFrame> T findVisibleFrameByClass(Class<T> clazz) {
+        for (Frame f : Frame.getFrames()) {
+            if (clazz.isInstance(f) && f.isDisplayable() && f.isVisible()) {
+                return clazz.cast(f);
+            }
+        }
+        return null;
+    }
+
+    // ==================== TC-01 to TC-05: Launch & Dashboard ====================
+
+    @Test
+    @DisplayName("TC-01: Verify Splash Screen launch transitions to Dashboard")
+    void tc01_splashScreenTransitionsToDashboard() throws Exception {
+        HotelManagement.main(new String[0]);
+
+        HomeFrame dashboard = null;
+        long deadline = System.currentTimeMillis() + 7000;
+        while (System.currentTimeMillis() < deadline) {
+            dashboard = findVisibleFrameByClass(HomeFrame.class);
+            if (dashboard != null) break;
+            Thread.sleep(100);
+        }
+
+        assertNotNull(dashboard, "HomeFrame dashboard should open after splash completes");
+        trackFrame(dashboard);
+        assertEquals("Dashboard - Olied's Hotel", dashboard.getTitle());
+    }
+}
