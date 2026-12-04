@@ -207,4 +207,21 @@ public class Member1Test {
         trackFrame(resForm);
         assertFalse(home.isDisplayable(), "HomeFrame should be disposed after navigation");
     }
+
+    @Test
+    @DisplayName("TC-05: Verify Exit button listener and frame close operations")
+    void tc05_exitButtonAndSubFrameCloseOperation() throws Exception {
+        AtomicReference<HomeFrame> homeRef = new AtomicReference<>();
+        AtomicReference<RoomForm> roomRef = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            homeRef.set(trackFrame(new HomeFrame()));
+            roomRef.set(trackFrame(new RoomForm()));
+        });
+
+        JButton exitBtn = findButtonByText(homeRef.get().getContentPane(), "Exit System");
+        assertNotNull(exitBtn);
+        assertTrue(exitBtn.getActionListeners().length > 0, "Exit System button should have an action listener");
+        assertEquals(WindowConstants.EXIT_ON_CLOSE, homeRef.get().getDefaultCloseOperation());
+        assertEquals(WindowConstants.HIDE_ON_CLOSE, roomRef.get().getDefaultCloseOperation());
+    }
 }
