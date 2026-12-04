@@ -1,0 +1,196 @@
+import org.junit.jupiter.api.*;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.PatternSyntaxException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * SVT Test Suite - Member 2 (TC-21 to TC-40)
+ * Covers: Customer Management (CustomerForm) and Reservation Management (ReservationForm).
+ * Requires JUnit 5 (junit-jupiter-api) on classpath.
+ */
+@TestMethodOrder(MethodOrderer.MethodName.class)
+public class Member2Test {
+
+    private static final String[] DATA_FILES = {"rooms.dat", "cust.dat", "res.dat"};
+    private static final Map<String, byte[]> BACKUP_FILES = new HashMap<>();
+    private final List<JFrame> openFrames = new ArrayList<>();
+
+    @BeforeAll
+    static void backupOriginalDataFiles() throws IOException {
+        for (String name : DATA_FILES) {
+            Path p = Paths.get(name);
+            if (Files.exists(p)) {
+                BACKUP_FILES.put(name, Files.readAllBytes(p));
+            }
+        }
+    }
+
+    @AfterAll
+    static void restoreOriginalDataFiles() throws IOException {
+        for (String name : DATA_FILES) {
+            Path p = Paths.get(name);
+            if (BACKUP_FILES.containsKey(name)) {
+                Files.write(p, BACKUP_FILES.get(name));
+            } else {
+                Files.deleteIfExists(p);
+            }
+        }
+    }
+
+    @BeforeEach
+    void resetDataFiles() throws IOException {
+        for (String name : DATA_FILES) {
+            Files.deleteIfExists(Paths.get(name));
+        }
+    }
+
+    @AfterEach
+    void disposeOpenedFrames() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (JFrame frame : openFrames) {
+                if (frame != null && frame.isDisplayable()) {
+                    frame.dispose();
+                }
+            }
+            openFrames.clear();
+        });
+    }
+
+    // ==================== Helper Methods ====================
+
+    private <T extends JFrame> T trackFrame(T frame) {
+        openFrames.add(frame);
+        return frame;
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T getPrivateField(Object target, String fieldName) throws Exception {
+        Field f = target.getClass().getDeclaredField(fieldName);
+        f.setAccessible(true);
+        return (T) f.get(target);
+    }
+
+    private JButton findButtonByText(Container root, String text) {
+        for (Component comp : root.getComponents()) {
+            if (comp instanceof JButton && text.equals(((JButton) comp).getText())) {
+                return (JButton) comp;
+            }
+            if (comp instanceof Container) {
+                JButton found = findButtonByText((Container) comp, text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private JOptionPane findOptionPane(Container root) {
+        for (Component comp : root.getComponents()) {
+            if (comp instanceof JOptionPane) return (JOptionPane) comp;
+            if (comp instanceof Container) {
+                JOptionPane found = findOptionPane((Container) comp);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private String clickAndCaptureDialog(JButton button) throws Exception {
+        AtomicReference<String> dialogMessage = new AtomicReference<>();
+        javax.swing.Timer timer = new javax.swing.Timer(30, e -> {
+            for (Window w : Window.getWindows()) {
+                if (w instanceof JDialog && w.isShowing()) {
+                    JDialog dialog = (JDialog) w;
+                    if (dialog.isModal()) {
+                        JOptionPane pane = findOptionPane(dialog);
+                        if (pane != null && pane.getMessage() != null) {
+                            dialogMessage.set(pane.getMessage().toString());
+                        }
+                        dialog.dispose();
+                    }
+                }
+            }
+        });
+        timer.start();
+        try {
+            SwingUtilities.invokeAndWait(button::doClick);
+        } finally {
+            timer.stop();
+        }
+        return dialogMessage.get();
+    }
+
+    private void triggerSearchKeyReleased(JTextField searchField, String query) throws Throwable {
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                searchField.setText(query);
+                KeyEvent event = new KeyEvent(searchField, KeyEvent.KEY_RELEASED,
+                        System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED,
+                        query.isEmpty() ? KeyEvent.CHAR_UNDEFINED : query.charAt(0));
+                for (KeyListener kl : searchField.getKeyListeners()) {
+                    kl.keyReleased(event);
+                }
+            });
+        } catch (InvocationTargetException ex) {
+            throw ex.getCause();
+        }
+    }
+
+    private void seedRoomAndCustomer() {
+        ArrayList<Room> rooms = new ArrayList<>();
+        rooms.add(new Room("101", RoomType.SINGLE, BedType.SINGLE, 1500));
+        DataManager.save(rooms, "rooms.dat");
+
+        ArrayList<Customer> customers = new ArrayList<>();
+        customers.add(new Customer("C01", "Rahim Uddin", "01711000000", "rahim@mail.com"));
+        DataManager.save(customers, "cust.dat");
+    }
+
+    private Date dateOf(int year, int monthOneBased, int day) {
+        Calendar cal = Calendar.getInstance();
+        cal.set(year, monthOneBased - 1, day, 12, 0, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTime();
+    }
+
+    // ==================== TC-21 to TC-29: Customer Management ====================
+
+    @Test
+    @DisplayName("TC-21: Register new customer with valid details")
+    void tc21_registerCustomerWithValidData() throws Exception {
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField nameField = getPrivateField(form, "nameField");
+        JTextField phoneField = getPrivateField(form, "phoneField");
+        JTextField emailField = getPrivateField(form, "emailField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton registerBtn = findButtonByText(form.getContentPane(), "Register Guest");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("C01");
+            nameField.setText("Rahim Uddin");
+            phoneField.setText("01711000000");
+            emailField.setText("rahim@mail.com");
+        });
+        assertNull(clickAndCaptureDialog(registerBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals("C01", model.getValueAt(0, 0));
+        assertEquals("Rahim Uddin", model.getValueAt(0, 1));
+        assertEquals(1, DataManager.getCust().size());
+    }
+}
