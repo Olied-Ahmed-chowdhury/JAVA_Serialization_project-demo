@@ -156,4 +156,21 @@ public class Member1Test {
         trackFrame(dashboard);
         assertEquals("Dashboard - Olied's Hotel", dashboard.getTitle());
     }
+
+    @Test
+    @DisplayName("TC-02: Navigate from Dashboard to Room Management")
+    void tc02_dashboardNavigateToRoomManagement() throws Exception {
+        AtomicReference<HomeFrame> homeRef = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> homeRef.set(trackFrame(new HomeFrame())));
+        HomeFrame home = homeRef.get();
+
+        JButton manageRoomsBtn = findButtonByText(home.getContentPane(), "Manage Rooms");
+        assertNotNull(manageRoomsBtn);
+
+        SwingUtilities.invokeAndWait(manageRoomsBtn::doClick);
+        RoomForm roomForm = findVisibleFrameByClass(RoomForm.class);
+        assertNotNull(roomForm, "RoomForm should open when Manage Rooms is clicked");
+        trackFrame(roomForm);
+        assertFalse(home.isDisplayable(), "HomeFrame should be disposed after navigation");
+    }
 }
