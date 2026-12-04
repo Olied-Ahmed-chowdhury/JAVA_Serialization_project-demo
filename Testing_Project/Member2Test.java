@@ -209,4 +209,30 @@ public class Member2Test {
         assertEquals(1, model.getRowCount());
         assertEquals("", DataManager.getCust().get(0).getCustomerId());
     }
+
+    @Test
+    @DisplayName("TC-23: Register customer with arbitrary email string stores value")
+    void tc23_registerCustomerUnvalidatedEmailBehavior() throws Exception {
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField nameField = getPrivateField(form, "nameField");
+        JTextField phoneField = getPrivateField(form, "phoneField");
+        JTextField emailField = getPrivateField(form, "emailField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton registerBtn = findButtonByText(form.getContentPane(), "Register Guest");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("C02");
+            nameField.setText("Karim");
+            phoneField.setText("01811223344");
+            emailField.setText("karim-invalid");
+        });
+        assertNull(clickAndCaptureDialog(registerBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals("karim-invalid", DataManager.getCust().get(0).getEmail());
+    }
 }
