@@ -352,4 +352,28 @@ public class Member2Test {
 
         assertEquals("01799999999", DataManager.getCust().get(0).getPhone());
     }
+
+    @Test
+    @DisplayName("TC-29: Delete customer removes from cust.dat without modifying res.dat")
+    void tc29_deleteCustomerDoesNotCascadeReservations() throws Exception {
+        seedRoomAndCustomer();
+        ArrayList<Reservation> resSeed = new ArrayList<>();
+        resSeed.add(new Reservation("RES-01", "101", "C01 - Rahim Uddin", new Date(), new Date(), 1500));
+        DataManager.save(resSeed, "res.dat");
+
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        JTable table = getPrivateField(form, "customerTable");
+        JButton deleteBtn = findButtonByText(form.getContentPane(), "Delete Guest");
+
+        assertEquals("Please select a row to delete.", clickAndCaptureDialog(deleteBtn));
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        assertNull(clickAndCaptureDialog(deleteBtn));
+
+        assertTrue(DataManager.getCust().isEmpty());
+        assertEquals(1, DataManager.getRes().size());
+    }
 }
