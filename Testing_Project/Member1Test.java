@@ -248,4 +248,12 @@ public class Member1Test {
         assertEquals(1, DataManager.getRes().size());
         assertEquals("RES01", DataManager.getRes().get(0).getResId());
     }
+
+    @Test
+    @DisplayName("TC-07: Graceful startup recovery when .dat files are missing")
+    void tc07_dataManagerHandlesMissingFilesGracefully() {
+        assertTrue(DataManager.getRooms().isEmpty());
+        assertTrue(DataManager.getCust().isEmpty());
+        assertTrue(DataManager.getRes().isEmpty());
+    }
 }
