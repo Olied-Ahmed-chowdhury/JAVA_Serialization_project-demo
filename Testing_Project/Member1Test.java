@@ -267,4 +267,37 @@ public class Member1Test {
 
         assertNull(loaded, "DataManager.load returns null when stream header is corrupted");
     }
+
+    @Test
+    @DisplayName("TC-09: Verify Room CRUD data persists across RoomForm reload")
+    void tc09_roomDataPersistsAcrossReload() throws Exception {
+        AtomicReference<RoomForm> form1Ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> form1Ref.set(trackFrame(new RoomForm())));
+        RoomForm form1 = form1Ref.get();
+
+        JTextField idField = getPrivateField(form1, "idField");
+        JTextField priceField = getPrivateField(form1, "priceField");
+        JComboBox<RoomType> typeCombo = getPrivateField(form1, "typeCombo");
+        JComboBox<BedType> bedCombo = getPrivateField(form1, "bedCombo");
+        JButton addBtn = findButtonByText(form1.getContentPane(), "Add Room");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("R-901");
+            typeCombo.setSelectedItem(RoomType.DELUXE);
+            bedCombo.setSelectedItem(BedType.KING);
+            priceField.setText("5000");
+        });
+        clickAndCaptureDialog(addBtn);
+        SwingUtilities.invokeAndWait(form1::dispose);
+
+        AtomicReference<RoomForm> form2Ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> form2Ref.set(trackFrame(new RoomForm())));
+        DefaultTableModel model2 = getPrivateField(form2Ref.get(), "tableModel");
+
+        assertEquals(1, model2.getRowCount());
+        assertEquals("R-901", model2.getValueAt(0, 0));
+        assertEquals(RoomType.DELUXE, model2.getValueAt(0, 1));
+        assertEquals(BedType.KING, model2.getValueAt(0, 2));
+        assertEquals(5000, model2.getValueAt(0, 3));
+    }
 }
