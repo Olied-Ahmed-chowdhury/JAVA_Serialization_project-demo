@@ -311,4 +311,18 @@ public class Member2Test {
         triggerSearchKeyReleased(searchField, "");
         assertEquals(2, table.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-27: Search customer with unclosed '[' throws PatternSyntaxException")
+    void tc27_searchCustomerRegexSpecialCharThrowsPatternSyntax() throws Exception {
+        ArrayList<Customer> seed = new ArrayList<>();
+        seed.add(new Customer("C01", "Rahim Uddin", "01711000000", "rahim@mail.com"));
+        DataManager.save(seed, "cust.dat");
+
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        JTextField searchField = getPrivateField(ref.get(), "searchField");
+
+        assertThrows(PatternSyntaxException.class, () -> triggerSearchKeyReleased(searchField, "["));
+    }
 }
