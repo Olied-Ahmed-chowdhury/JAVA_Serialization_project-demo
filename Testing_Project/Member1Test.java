@@ -256,4 +256,15 @@ public class Member1Test {
         assertTrue(DataManager.getCust().isEmpty());
         assertTrue(DataManager.getRes().isEmpty());
     }
+
+    @Test
+    @DisplayName("TC-08: Corrupted .dat file returns null gracefully without throwing")
+    void tc08_dataManagerCorruptedFileReturnsNull() throws IOException {
+        File tempCorrupt = File.createTempFile("corrupt_rooms", ".dat");
+        tempCorrupt.deleteOnExit();
+        Files.write(tempCorrupt.toPath(), "corrupted-non-serialized-bytes".getBytes(StandardCharsets.UTF_8));
+        Object loaded = DataManager.load(tempCorrupt.getAbsolutePath());
+
+        assertNull(loaded, "DataManager.load returns null when stream header is corrupted");
+    }
 }
