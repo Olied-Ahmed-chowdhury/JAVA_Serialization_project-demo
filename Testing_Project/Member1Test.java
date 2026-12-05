@@ -224,4 +224,28 @@ public class Member1Test {
         assertEquals(WindowConstants.EXIT_ON_CLOSE, homeRef.get().getDefaultCloseOperation());
         assertEquals(WindowConstants.HIDE_ON_CLOSE, roomRef.get().getDefaultCloseOperation());
     }
+
+    // ==================== TC-06 to TC-09: DataManager Persistence ====================
+
+    @Test
+    @DisplayName("TC-06: Deserialize valid rooms.dat, cust.dat, and res.dat files")
+    void tc06_dataManagerDeserializesValidFiles() {
+        ArrayList<Room> rooms = new ArrayList<>();
+        rooms.add(new Room("R101", RoomType.SINGLE, BedType.SINGLE, 1200));
+        ArrayList<Customer> customers = new ArrayList<>();
+        customers.add(new Customer("C01", "Alice", "01700000000", "alice@mail.com"));
+        ArrayList<Reservation> reservations = new ArrayList<>();
+        reservations.add(new Reservation("RES01", "R101", "C01 - Alice", new Date(), new Date(), 1200));
+
+        DataManager.save(rooms, "rooms.dat");
+        DataManager.save(customers, "cust.dat");
+        DataManager.save(reservations, "res.dat");
+
+        assertEquals(1, DataManager.getRooms().size());
+        assertEquals("R101", DataManager.getRooms().get(0).getRoomId());
+        assertEquals(1, DataManager.getCust().size());
+        assertEquals("Alice", DataManager.getCust().get(0).getName());
+        assertEquals(1, DataManager.getRes().size());
+        assertEquals("RES01", DataManager.getRes().get(0).getResId());
+    }
 }
