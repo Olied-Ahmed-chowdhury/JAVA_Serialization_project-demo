@@ -325,4 +325,31 @@ public class Member2Test {
 
         assertThrows(PatternSyntaxException.class, () -> triggerSearchKeyReleased(searchField, "["));
     }
+
+    @Test
+    @DisplayName("TC-28: Load, Update customer, and verify no-selection prompt messages")
+    void tc28_loadAndUpdateCustomerAndNoSelectionPrompts() throws Exception {
+        ArrayList<Customer> seed = new ArrayList<>();
+        seed.add(new Customer("C01", "Rahim Uddin", "01711000000", "rahim@mail.com"));
+        DataManager.save(seed, "cust.dat");
+
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        JTable table = getPrivateField(form, "customerTable");
+        JTextField phoneField = getPrivateField(form, "phoneField");
+        JButton loadBtn = findButtonByText(form.getContentPane(), "Load Selected");
+        JButton updateBtn = findButtonByText(form.getContentPane(), "Update Guest");
+
+        assertEquals("Please select a row to edit.", clickAndCaptureDialog(loadBtn));
+        assertEquals("Please select a row to update.", clickAndCaptureDialog(updateBtn));
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        assertNull(clickAndCaptureDialog(loadBtn));
+        SwingUtilities.invokeAndWait(() -> phoneField.setText("01799999999"));
+        assertNull(clickAndCaptureDialog(updateBtn));
+
+        assertEquals("01799999999", DataManager.getCust().get(0).getPhone());
+    }
 }
