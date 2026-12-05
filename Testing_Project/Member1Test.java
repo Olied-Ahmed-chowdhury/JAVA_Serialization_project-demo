@@ -300,4 +300,35 @@ public class Member1Test {
         assertEquals(BedType.KING, model2.getValueAt(0, 2));
         assertEquals(5000, model2.getValueAt(0, 3));
     }
+
+    // ==================== TC-10 to TC-20: Room Management ====================
+
+    @Test
+    @DisplayName("TC-10: Add new room with valid inputs")
+    void tc10_addRoomWithValidInputs() throws Exception {
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField priceField = getPrivateField(form, "priceField");
+        JComboBox<RoomType> typeCombo = getPrivateField(form, "typeCombo");
+        JComboBox<BedType> bedCombo = getPrivateField(form, "bedCombo");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton addBtn = findButtonByText(form.getContentPane(), "Add Room");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("101");
+            typeCombo.setSelectedItem(RoomType.SINGLE);
+            bedCombo.setSelectedItem(BedType.SINGLE);
+            priceField.setText("1500");
+        });
+        String dialog = clickAndCaptureDialog(addBtn);
+
+        assertNull(dialog);
+        assertEquals(1, model.getRowCount());
+        assertEquals("101", model.getValueAt(0, 0));
+        assertEquals(1500, model.getValueAt(0, 3));
+        assertEquals(1, DataManager.getRooms().size());
+    }
 }
