@@ -286,4 +286,29 @@ public class Member2Test {
 
         assertEquals(2, model.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-26: Search Guest filter matches case-insensitively across table columns")
+    void tc26_searchCustomerCaseInsensitiveAndMultiColumnFilter() throws Throwable {
+        ArrayList<Customer> seed = new ArrayList<>();
+        seed.add(new Customer("C01", "Rahim Uddin", "01711000000", "rahim@mail.com"));
+        seed.add(new Customer("C02", "Karim Ali", "01822000000", "karim@mail.com"));
+        DataManager.save(seed, "cust.dat");
+
+        AtomicReference<CustomerForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new CustomerForm())));
+        CustomerForm form = ref.get();
+
+        JTextField searchField = getPrivateField(form, "searchField");
+        JTable table = getPrivateField(form, "customerTable");
+
+        triggerSearchKeyReleased(searchField, "rahim");
+        assertEquals(1, table.getRowCount());
+
+        triggerSearchKeyReleased(searchField, "01711");
+        assertEquals(1, table.getRowCount());
+
+        triggerSearchKeyReleased(searchField, "");
+        assertEquals(2, table.getRowCount());
+    }
 }
