@@ -376,4 +376,37 @@ public class Member2Test {
         assertTrue(DataManager.getCust().isEmpty());
         assertEquals(1, DataManager.getRes().size());
     }
+
+    // ==================== TC-30 to TC-40: Reservation Management ====================
+
+    @Test
+    @DisplayName("TC-30: Create valid reservation and verify persistence in res.dat")
+    void tc30_createValidReservationAndPersist() throws Exception {
+        seedRoomAndCustomer();
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        JSpinner checkInSpinner = getPrivateField(form, "checkInSpinner");
+        JSpinner checkOutSpinner = getPrivateField(form, "checkOutSpinner");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton confirmBtn = findButtonByText(form.getContentPane(), "Confirm Booking");
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-01");
+            checkInSpinner.setValue(dateOf(2026, 12, 10));
+            checkOutSpinner.setValue(dateOf(2026, 12, 12));
+            totalField.setText("3000");
+        });
+        assertNull(clickAndCaptureDialog(confirmBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals("RES-01", model.getValueAt(0, 0));
+        assertEquals("101", model.getValueAt(0, 1));
+        assertEquals("C01 - Rahim Uddin", model.getValueAt(0, 2));
+        assertEquals(3000, DataManager.getRes().get(0).getTotal());
+    }
 }
