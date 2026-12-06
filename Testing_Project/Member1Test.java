@@ -382,4 +382,26 @@ public class Member1Test {
         assertEquals("Invalid Price format", dialog);
         assertEquals(0, model.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-13: Add room with empty price displays error")
+    void tc13_addRoomEmptyPriceShowsError() throws Exception {
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField priceField = getPrivateField(form, "priceField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton addBtn = findButtonByText(form.getContentPane(), "Add Room");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("103");
+            priceField.setText("");
+        });
+        String dialog = clickAndCaptureDialog(addBtn);
+
+        assertEquals("Invalid Price format", dialog);
+        assertEquals(0, model.getRowCount());
+    }
 }
