@@ -331,4 +331,33 @@ public class Member1Test {
         assertEquals(1500, model.getValueAt(0, 3));
         assertEquals(1, DataManager.getRooms().size());
     }
+
+    @Test
+    @DisplayName("TC-11: Verify RoomType & BedType enum options and SUITE/KING creation")
+    void tc11_verifyRoomAndBedEnumOptions() throws Exception {
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JComboBox<RoomType> typeCombo = getPrivateField(form, "typeCombo");
+        JComboBox<BedType> bedCombo = getPrivateField(form, "bedCombo");
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField priceField = getPrivateField(form, "priceField");
+        JButton addBtn = findButtonByText(form.getContentPane(), "Add Room");
+
+        assertEquals(4, typeCombo.getItemCount());
+        assertEquals(3, bedCombo.getItemCount());
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("501");
+            typeCombo.setSelectedItem(RoomType.SUITE);
+            bedCombo.setSelectedItem(BedType.KING);
+            priceField.setText("8000");
+        });
+        clickAndCaptureDialog(addBtn);
+
+        Room saved = DataManager.getRooms().get(0);
+        assertEquals(RoomType.SUITE, saved.getType());
+        assertEquals(BedType.KING, saved.getBed());
+    }
 }
