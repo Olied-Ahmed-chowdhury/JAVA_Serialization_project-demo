@@ -409,4 +409,25 @@ public class Member2Test {
         assertEquals("C01 - Rahim Uddin", model.getValueAt(0, 2));
         assertEquals(3000, DataManager.getRes().get(0).getTotal());
     }
+
+    @Test
+    @DisplayName("TC-31: Confirm booking with empty rooms/customers catches exception and displays dialog")
+    void tc31_confirmBookingWithEmptyComboBoxesShowsDialog() throws Exception {
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        JButton confirmBtn = findButtonByText(form.getContentPane(), "Confirm Booking");
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-02");
+            totalField.setText("1000");
+        });
+        String dialog = clickAndCaptureDialog(confirmBtn);
+
+        assertEquals("Please check numeric fields.", dialog);
+        assertTrue(DataManager.getRes().isEmpty());
+    }
 }
