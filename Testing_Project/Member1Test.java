@@ -426,4 +426,26 @@ public class Member1Test {
         assertEquals(1, model.getRowCount());
         assertEquals(-500, DataManager.getRooms().get(0).getPrice());
     }
+
+    @Test
+    @DisplayName("TC-15: Add room with empty Room ID saves empty string ID without crash")
+    void tc15_addRoomEmptyIdBehavior() throws Exception {
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField priceField = getPrivateField(form, "priceField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton addBtn = findButtonByText(form.getContentPane(), "Add Room");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("");
+            priceField.setText("2000");
+        });
+        assertNull(clickAndCaptureDialog(addBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals("", DataManager.getRooms().get(0).getRoomId());
+    }
 }
