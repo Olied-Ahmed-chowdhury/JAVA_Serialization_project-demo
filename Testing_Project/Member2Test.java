@@ -430,4 +430,29 @@ public class Member2Test {
         assertEquals("Please check numeric fields.", dialog);
         assertTrue(DataManager.getRes().isEmpty());
     }
+
+    @Test
+    @DisplayName("TC-32: Confirm booking with non-numeric or empty total displays error")
+    void tc32_confirmBookingInvalidNumericTotal() throws Exception {
+        seedRoomAndCustomer();
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton confirmBtn = findButtonByText(form.getContentPane(), "Confirm Booking");
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-03");
+            totalField.setText("five hundred");
+        });
+        assertEquals("Please check numeric fields.", clickAndCaptureDialog(confirmBtn));
+
+        SwingUtilities.invokeAndWait(() -> totalField.setText(""));
+        assertEquals("Please check numeric fields.", clickAndCaptureDialog(confirmBtn));
+        assertEquals(0, model.getRowCount());
+    }
 }
