@@ -508,4 +508,27 @@ public class Member2Test {
         Reservation saved = DataManager.getRes().get(0);
         assertTrue(saved.getCheckOut().before(saved.getCheckIn()));
     }
+
+    @Test
+    @DisplayName("TC-35: Same-day default Check-In and Check-Out dates booking succeeds")
+    void tc35_sameCheckInAndCheckOutDateBoundaryBehavior() throws Exception {
+        seedRoomAndCustomer();
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton confirmBtn = findButtonByText(form.getContentPane(), "Confirm Booking");
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-05");
+            totalField.setText("1500");
+        });
+        assertNull(clickAndCaptureDialog(confirmBtn));
+
+        assertEquals(1, model.getRowCount());
+    }
 }
