@@ -479,4 +479,33 @@ public class Member2Test {
         assertEquals(1, model.getRowCount());
         assertEquals(-1500, DataManager.getRes().get(0).getTotal());
     }
+
+    @Test
+    @DisplayName("TC-34: Confirm booking with Check-Out earlier than Check-In saves dates as entered")
+    void tc34_checkOutBeforeCheckInBehavior() throws Exception {
+        seedRoomAndCustomer();
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        JSpinner checkInSpinner = getPrivateField(form, "checkInSpinner");
+        JSpinner checkOutSpinner = getPrivateField(form, "checkOutSpinner");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton confirmBtn = findButtonByText(form.getContentPane(), "Confirm Booking");
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-04B");
+            checkInSpinner.setValue(dateOf(2026, 12, 15));
+            checkOutSpinner.setValue(dateOf(2026, 12, 10));
+            totalField.setText("3000");
+        });
+        assertNull(clickAndCaptureDialog(confirmBtn));
+
+        assertEquals(1, model.getRowCount());
+        Reservation saved = DataManager.getRes().get(0);
+        assertTrue(saved.getCheckOut().before(saved.getCheckIn()));
+    }
 }
