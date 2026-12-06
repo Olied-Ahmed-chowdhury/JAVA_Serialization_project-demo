@@ -404,4 +404,26 @@ public class Member1Test {
         assertEquals("Invalid Price format", dialog);
         assertEquals(0, model.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-14: Add room with negative integer price parses and saves without crash")
+    void tc14_addRoomNegativePriceBehavior() throws Exception {
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField priceField = getPrivateField(form, "priceField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton addBtn = findButtonByText(form.getContentPane(), "Add Room");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("104");
+            priceField.setText("-500");
+        });
+        assertNull(clickAndCaptureDialog(addBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals(-500, DataManager.getRooms().get(0).getPrice());
+    }
 }
