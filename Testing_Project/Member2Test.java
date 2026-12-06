@@ -455,4 +455,28 @@ public class Member2Test {
         assertEquals("Please check numeric fields.", clickAndCaptureDialog(confirmBtn));
         assertEquals(0, model.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-33: Confirm booking with negative integer total parses and saves")
+    void tc33_confirmBookingNegativeTotalBehavior() throws Exception {
+        seedRoomAndCustomer();
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton confirmBtn = findButtonByText(form.getContentPane(), "Confirm Booking");
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-04");
+            totalField.setText("-1500");
+        });
+        assertNull(clickAndCaptureDialog(confirmBtn));
+
+        assertEquals(1, model.getRowCount());
+        assertEquals(-1500, DataManager.getRes().get(0).getTotal());
+    }
 }
