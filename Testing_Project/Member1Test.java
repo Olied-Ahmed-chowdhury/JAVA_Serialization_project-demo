@@ -499,4 +499,20 @@ public class Member1Test {
         assertEquals(BedType.KING, bedCombo.getSelectedItem());
         assertEquals("4500", priceField.getText());
     }
+
+    @Test
+    @DisplayName("TC-18: Load, Update, and Delete without row selection show prompt messages")
+    void tc18_roomActionsWithoutSelectionShowPrompts() throws Exception {
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JButton loadBtn = findButtonByText(form.getContentPane(), "Load Selected");
+        JButton updateBtn = findButtonByText(form.getContentPane(), "Update Room");
+        JButton delBtn = findButtonByText(form.getContentPane(), "Delete Selection");
+
+        assertEquals("Please select a row to edit.", clickAndCaptureDialog(loadBtn));
+        assertEquals("Please select a row to update.", clickAndCaptureDialog(updateBtn));
+        assertEquals("Please select a row to delete.", clickAndCaptureDialog(delBtn));
+    }
 }
