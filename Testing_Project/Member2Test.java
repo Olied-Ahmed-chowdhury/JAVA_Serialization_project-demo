@@ -531,4 +531,39 @@ public class Member2Test {
 
         assertEquals(1, model.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-36: Double-booking same room on overlapping dates appends both reservations")
+    void tc36_doubleBookingSameRoomBehavior() throws Exception {
+        seedRoomAndCustomer();
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        JSpinner checkInSpinner = getPrivateField(form, "checkInSpinner");
+        JSpinner checkOutSpinner = getPrivateField(form, "checkOutSpinner");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton confirmBtn = findButtonByText(form.getContentPane(), "Confirm Booking");
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-01");
+            checkInSpinner.setValue(dateOf(2026, 12, 10));
+            checkOutSpinner.setValue(dateOf(2026, 12, 12));
+            totalField.setText("3000");
+        });
+        assertNull(clickAndCaptureDialog(confirmBtn));
+
+        SwingUtilities.invokeAndWait(() -> {
+            resIdField.setText("RES-06");
+            checkInSpinner.setValue(dateOf(2026, 12, 11));
+            checkOutSpinner.setValue(dateOf(2026, 12, 13));
+            totalField.setText("3000");
+        });
+        assertNull(clickAndCaptureDialog(confirmBtn));
+
+        assertEquals(2, model.getRowCount());
+    }
 }
