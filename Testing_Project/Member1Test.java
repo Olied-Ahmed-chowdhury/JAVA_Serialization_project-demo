@@ -515,4 +515,42 @@ public class Member1Test {
         assertEquals("Please select a row to update.", clickAndCaptureDialog(updateBtn));
         assertEquals("Please select a row to delete.", clickAndCaptureDialog(delBtn));
     }
+
+    @Test
+    @DisplayName("TC-19: Update selected room with valid and invalid price")
+    void tc19_updateRoomValidAndInvalidPrice() throws Exception {
+        ArrayList<Room> seed = new ArrayList<>();
+        seed.add(new Room("301", RoomType.SINGLE, BedType.SINGLE, 1500));
+        DataManager.save(seed, "rooms.dat");
+
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTable table = getPrivateField(form, "roomTable");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JTextField priceField = getPrivateField(form, "priceField");
+        JComboBox<RoomType> typeCombo = getPrivateField(form, "typeCombo");
+        JButton loadBtn = findButtonByText(form.getContentPane(), "Load Selected");
+        JButton updateBtn = findButtonByText(form.getContentPane(), "Update Room");
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        clickAndCaptureDialog(loadBtn);
+
+        SwingUtilities.invokeAndWait(() -> {
+            typeCombo.setSelectedItem(RoomType.DOUBLE);
+            priceField.setText("3000");
+        });
+        assertNull(clickAndCaptureDialog(updateBtn));
+        assertEquals(RoomType.DOUBLE, model.getValueAt(0, 1));
+        assertEquals(3000, model.getValueAt(0, 3));
+        assertEquals(3000, DataManager.getRooms().get(0).getPrice());
+
+        SwingUtilities.invokeAndWait(() -> {
+            table.setRowSelectionInterval(0, 0);
+            priceField.setText("xyz");
+        });
+        assertEquals("Invalid price format", clickAndCaptureDialog(updateBtn));
+        assertEquals(3000, DataManager.getRooms().get(0).getPrice());
+    }
 }
