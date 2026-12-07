@@ -472,4 +472,31 @@ public class Member1Test {
 
         assertEquals(2, model.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-17: Load Selected populates form fields from selected table row")
+    void tc17_loadSelectedRoomPopulatesFields() throws Exception {
+        ArrayList<Room> seed = new ArrayList<>();
+        seed.add(new Room("201", RoomType.DELUXE, BedType.KING, 4500));
+        DataManager.save(seed, "rooms.dat");
+
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTable table = getPrivateField(form, "roomTable");
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField priceField = getPrivateField(form, "priceField");
+        JComboBox<RoomType> typeCombo = getPrivateField(form, "typeCombo");
+        JComboBox<BedType> bedCombo = getPrivateField(form, "bedCombo");
+        JButton loadBtn = findButtonByText(form.getContentPane(), "Load Selected");
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        clickAndCaptureDialog(loadBtn);
+
+        assertEquals("201", idField.getText());
+        assertEquals(RoomType.DELUXE, typeCombo.getSelectedItem());
+        assertEquals(BedType.KING, bedCombo.getSelectedItem());
+        assertEquals("4500", priceField.getText());
+    }
 }
