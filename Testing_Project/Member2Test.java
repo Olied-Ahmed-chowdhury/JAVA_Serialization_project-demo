@@ -666,4 +666,28 @@ public class Member2Test {
         assertEquals(0, model.getRowCount());
         assertTrue(DataManager.getRes().isEmpty());
     }
+
+    @Test
+    @DisplayName("TC-40: Search Reservation ID valid match & regex '[' throws PatternSyntaxException")
+    void tc40_searchReservationValidAndRegexSpecialChar() throws Throwable {
+        seedRoomAndCustomer();
+        ArrayList<Reservation> res = new ArrayList<>();
+        res.add(new Reservation("RES-01", "101", "C01 - Rahim Uddin",
+                dateOf(2026, 12, 10), dateOf(2026, 12, 12), 3000));
+        res.add(new Reservation("RES-02", "101", "C01 - Rahim Uddin",
+                dateOf(2026, 12, 14), dateOf(2026, 12, 15), 1500));
+        DataManager.save(res, "res.dat");
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTextField searchField = getPrivateField(form, "searchField");
+        JTable table = getPrivateField(form, "resTable");
+
+        triggerSearchKeyReleased(searchField, "RES-01");
+        assertEquals(1, table.getRowCount());
+
+        assertThrows(PatternSyntaxException.class, () -> triggerSearchKeyReleased(searchField, "["));
+    }
 }
