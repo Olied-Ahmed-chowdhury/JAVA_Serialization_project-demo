@@ -448,4 +448,28 @@ public class Member1Test {
         assertEquals(1, model.getRowCount());
         assertEquals("", DataManager.getRooms().get(0).getRoomId());
     }
+
+    @Test
+    @DisplayName("TC-16: Adding duplicate Room ID appends second entry in current implementation")
+    void tc16_addDuplicateRoomIdBehavior() throws Exception {
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTextField idField = getPrivateField(form, "idField");
+        JTextField priceField = getPrivateField(form, "priceField");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton addBtn = findButtonByText(form.getContentPane(), "Add Room");
+
+        SwingUtilities.invokeAndWait(() -> {
+            idField.setText("101");
+            priceField.setText("1500");
+        });
+        clickAndCaptureDialog(addBtn);
+
+        SwingUtilities.invokeAndWait(() -> priceField.setText("2500"));
+        clickAndCaptureDialog(addBtn);
+
+        assertEquals(2, model.getRowCount());
+    }
 }
