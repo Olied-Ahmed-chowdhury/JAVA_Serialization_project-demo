@@ -606,4 +606,39 @@ public class Member2Test {
         assertNotNull(selectedGuest);
         assertEquals("C01", selectedGuest.getCustomerId());
     }
+
+    @Test
+    @DisplayName("TC-38: Update selected reservation with valid and invalid total")
+    void tc38_updateReservationValidAndInvalidTotal() throws Exception {
+        seedRoomAndCustomer();
+        ArrayList<Reservation> res = new ArrayList<>();
+        res.add(new Reservation("RES-01", "101", "C01 - Rahim Uddin",
+                dateOf(2026, 12, 10), dateOf(2026, 12, 12), 3000));
+        DataManager.save(res, "res.dat");
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTable table = getPrivateField(form, "resTable");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        JButton loadBtn = findButtonByText(form.getContentPane(), "Load Selected");
+        JButton updateBtn = findButtonByText(form.getContentPane(), "Update Booking");
+
+        assertEquals("Please select a row to update.", clickAndCaptureDialog(updateBtn));
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        assertNull(clickAndCaptureDialog(loadBtn));
+
+        SwingUtilities.invokeAndWait(() -> totalField.setText("4500"));
+        assertNull(clickAndCaptureDialog(updateBtn));
+        assertEquals(4500, DataManager.getRes().get(0).getTotal());
+
+        SwingUtilities.invokeAndWait(() -> {
+            table.setRowSelectionInterval(0, 0);
+            totalField.setText("bad");
+        });
+        assertEquals("Please check numeric fields.", clickAndCaptureDialog(updateBtn));
+        assertEquals(4500, DataManager.getRes().get(0).getTotal());
+    }
 }
