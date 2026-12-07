@@ -566,4 +566,44 @@ public class Member2Test {
 
         assertEquals(2, model.getRowCount());
     }
+
+    @Test
+    @DisplayName("TC-37: Load Selected reservation populates fields and leaves combo unchanged on name mismatch")
+    void tc37_loadSelectedReservationAfterCustomerRename() throws Exception {
+        ArrayList<Room> rooms = new ArrayList<>();
+        rooms.add(new Room("101", RoomType.SINGLE, BedType.SINGLE, 1500));
+        DataManager.save(rooms, "rooms.dat");
+
+        ArrayList<Customer> customers = new ArrayList<>();
+        customers.add(new Customer("C01", "Rahim Uddin", "01711000000", "rahim@mail.com"));
+        customers.add(new Customer("C02", "Karim Ali", "01822000000", "karim@mail.com"));
+        DataManager.save(customers, "cust.dat");
+
+        ArrayList<Reservation> res = new ArrayList<>();
+        res.add(new Reservation("RES-01", "101", "C02 - Karim Ali",
+                dateOf(2026, 12, 10), dateOf(2026, 12, 12), 3000));
+        DataManager.save(res, "res.dat");
+
+        customers.set(1, new Customer("C02", "Karim Updated", "01822000000", "karim@mail.com"));
+        DataManager.save(customers, "cust.dat");
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTable table = getPrivateField(form, "resTable");
+        JTextField resIdField = getPrivateField(form, "resIdField");
+        JTextField totalField = getPrivateField(form, "totalPriceField");
+        JComboBox<Customer> guestCombo = getPrivateField(form, "guestCombo");
+        JButton loadBtn = findButtonByText(form.getContentPane(), "Load Selected");
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        assertNull(clickAndCaptureDialog(loadBtn));
+
+        assertEquals("RES-01", resIdField.getText());
+        assertEquals("3000", totalField.getText());
+        Customer selectedGuest = (Customer) guestCombo.getSelectedItem();
+        assertNotNull(selectedGuest);
+        assertEquals("C01", selectedGuest.getCustomerId());
+    }
 }
