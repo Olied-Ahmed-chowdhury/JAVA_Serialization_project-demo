@@ -641,4 +641,29 @@ public class Member2Test {
         assertEquals("Please check numeric fields.", clickAndCaptureDialog(updateBtn));
         assertEquals(4500, DataManager.getRes().get(0).getTotal());
     }
+
+    @Test
+    @DisplayName("TC-39: Delete selected reservation and verify no-selection prompt")
+    void tc39_deleteReservationAndNoSelectionPrompt() throws Exception {
+        seedRoomAndCustomer();
+        ArrayList<Reservation> res = new ArrayList<>();
+        res.add(new Reservation("RES-01", "101", "C01 - Rahim Uddin",
+                dateOf(2026, 12, 10), dateOf(2026, 12, 12), 3000));
+        DataManager.save(res, "res.dat");
+
+        AtomicReference<ReservationForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new ReservationForm())));
+        ReservationForm form = ref.get();
+
+        JTable table = getPrivateField(form, "resTable");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton deleteBtn = findButtonByText(form.getContentPane(), "Delete Booking");
+
+        assertEquals("Please select a row to delete.", clickAndCaptureDialog(deleteBtn));
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        assertNull(clickAndCaptureDialog(deleteBtn));
+        assertEquals(0, model.getRowCount());
+        assertTrue(DataManager.getRes().isEmpty());
+    }
 }
