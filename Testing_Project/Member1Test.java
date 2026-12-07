@@ -553,4 +553,27 @@ public class Member1Test {
         assertEquals("Invalid price format", clickAndCaptureDialog(updateBtn));
         assertEquals(3000, DataManager.getRooms().get(0).getPrice());
     }
+
+    @Test
+    @DisplayName("TC-20: Delete selected room persists removal and verify table model behavior")
+    void tc20_deleteRoomAndVerifyTableModel() throws Exception {
+        ArrayList<Room> seed = new ArrayList<>();
+        seed.add(new Room("401", RoomType.SINGLE, BedType.SINGLE, 1000));
+        DataManager.save(seed, "rooms.dat");
+
+        AtomicReference<RoomForm> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> ref.set(trackFrame(new RoomForm())));
+        RoomForm form = ref.get();
+
+        JTable table = getPrivateField(form, "roomTable");
+        DefaultTableModel model = getPrivateField(form, "tableModel");
+        JButton delBtn = findButtonByText(form.getContentPane(), "Delete Selection");
+
+        assertTrue(model.isCellEditable(0, 0), "DefaultTableModel cells are editable by default");
+
+        SwingUtilities.invokeAndWait(() -> table.setRowSelectionInterval(0, 0));
+        assertNull(clickAndCaptureDialog(delBtn));
+        assertEquals(0, model.getRowCount());
+        assertTrue(DataManager.getRooms().isEmpty());
+    }
 }
